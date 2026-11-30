@@ -15,6 +15,9 @@ import io.github.sillypuppyy.dogboard.design.settings.LayoutElements
 import io.github.sillypuppyy.dogboard.design.settings.SetLayout
 import io.github.sillypuppyy.dogboard.design.settings.SetLayoutState
 import kotlinx.coroutines.launch
+import dev.patrickgold.florisboard.ime.keyboard3.ImeActions
+import dev.patrickgold.florisboard.ime.keyboard3.touch.FnKeyAction
+import dev.patrickgold.florisboard.ime.keyboard3.touch.FnKeyArrangement
 
 /** The layout elements as stored (FlorisPreferenceModel.keyboard): numberRow / numberRowLongPress, bottomRow, hintKind, spaceLabel, actionKeyWords, capsLabels. */
 object LayoutPrefs {
@@ -28,6 +31,10 @@ object LayoutPrefs {
         symbols = prefs.keyboard.symbolPages.get(),
         pill = prefs.keyboard.pillKeys.get(),
         symbolsReturn = prefs.keyboard.symbolsReturn.get(),
+        emojiKey = prefs.keyboard.fnKeyArrangement.get().let { a ->
+            if (a.simpleAction.output == ImeActions.SwitchToNextSubtype) "globe"
+            else if (a.longPressActions.any { it.output == ImeActions.SwitchToNextSubtype }) "globeEmoji" else "emoji"
+        },
     )
 
     suspend fun write(prefs: FlorisPreferenceModel, e: LayoutElements) {
@@ -41,10 +48,15 @@ object LayoutPrefs {
         prefs.keyboard.symbolPages.set(e.symbols)
         prefs.keyboard.pillKeys.set(e.pill)
         prefs.keyboard.symbolsReturn.set(e.symbolsReturn)
+        prefs.keyboard.fnKeyArrangement.set(when (e.emojiKey) {
+            "globe" -> FnKeyArrangement(FnKeyAction(ImeActions.SwitchToNextSubtype), listOf(FnKeyAction(ImeActions.ShowMediaPanel), FnKeyAction(ImeActions.ShowSubtypePicker)))
+            "globeEmoji" -> FnKeyArrangement(FnKeyAction(ImeActions.ShowMediaPanel), listOf(FnKeyAction(ImeActions.SwitchToNextSubtype), FnKeyAction(ImeActions.ShowSubtypePicker)))
+            else -> FnKeyArrangement.Default
+        })
     }
 
     /** Settings home "Layout style": 0 iPhone-style, 1 Android-style, 2 Custom (any mix). */
-    fun presetIndex(e: LayoutElements) = when (e) { LayoutElements.SIMPLE -> 0; LayoutElements.CLASSIC -> 1; else -> 2 }
+    fun presetIndex(e: LayoutElements) = when (e.presetPart()) { LayoutElements.SIMPLE -> 0; LayoutElements.CLASSIC -> 1; else -> 2 }
 }
 
 /** Settings › Layout, live (design SetLayout.dc.html): the mix-and-match elements, saved as they change. */
@@ -69,6 +81,7 @@ fun LayoutScreen() {
     prefs.keyboard.symbolPages.collectAsState().value
     prefs.keyboard.pillKeys.collectAsState().value
     prefs.keyboard.symbolsReturn.collectAsState().value
+    prefs.keyboard.fnKeyArrangement.collectAsState().value
     SetLayout(SetLayoutState(
         elements = LayoutPrefs.read(prefs),
         onChange = { e -> scope.launch { LayoutPrefs.write(prefs, e) } },

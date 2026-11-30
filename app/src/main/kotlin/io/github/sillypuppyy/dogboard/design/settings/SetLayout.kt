@@ -58,7 +58,16 @@ data class LayoutElements(
     val pill: Boolean = false,
     /** When the symbols page goes back to the letters: any, space (default, as on an iPhone), none. */
     val symbolsReturn: String = "space",
+    /**
+     * The key beside 123: emoji (tap for emoji, hold for the keyboard list), globe (Gboard's: tap for the next language,
+     * hold for emoji) or globeEmoji (a globe that opens emoji on a tap and the next language on hold). Not part of the
+     * presets: either preset keeps the choice.
+     */
+    val emojiKey: String = "emoji",
 ) {
+    /** The elements a preset sets (all but [emojiKey]). */
+    fun presetPart() = copy(emojiKey = "emoji")
+
     companion object {
         /** SetLayout.dc.html:96-97: the two presets. */
         /** iPhone-style (was "Simple"). */
@@ -106,7 +115,7 @@ private val PRESET_NOTES = mapOf(
 fun SetLayout(state: SetLayoutState) {
     val st = state.elements
     // :105-106 the preset is whichever one every element matches, else Custom
-    val preset = when (st) { LayoutElements.SIMPLE -> "simple"; LayoutElements.CLASSIC -> "classic"; else -> "custom" }
+    val preset = when (st.presetPart()) { LayoutElements.SIMPLE -> "simple"; LayoutElements.CLASSIC -> "classic"; else -> "custom" }
     var field by remember { mutableStateOf("text") } // :98 the preview's field, not stored
     var plane by remember { mutableStateOf("base") } // the preview's page: letters or a symbols page, not stored
     Box(Modifier.fillMaxSize().background(SetColors.screen)) {
@@ -166,6 +175,7 @@ fun SetLayout(state: SetLayoutState) {
                             kstyle = if (st.bottom == "classic") "android" else "ios",
                             numberRow = st.numRow == "on", numRow = st.numRow, hintKind = st.hints, spaceLabel = st.space,
                             actionStyle = st.action, caseMode = st.caseMode, symbols = st.symbols, pillKeys = st.pill,
+                            fnKey = if (st.emojiKey == "emoji") "emoji" else "globe",
                         ),
                     )
                     val render = remember(props) { KbSpec.render(props) }
@@ -194,7 +204,7 @@ fun SetLayout(state: SetLayoutState) {
                 Column(Modifier.fillMaxWidth().background(SetColors.row).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Segmented(
                         "layout:preset", listOf("Android-style", "iPhone-style", "Custom"), listOf("classic", "simple", "custom").indexOf(preset),
-                    ) { i -> if (i == 0) state.onChange(LayoutElements.CLASSIC) else if (i == 1) state.onChange(LayoutElements.SIMPLE) }
+                    ) { i -> if (i == 0) state.onChange(LayoutElements.CLASSIC.copy(emojiKey = st.emojiKey)) else if (i == 1) state.onChange(LayoutElements.SIMPLE.copy(emojiKey = st.emojiKey)) }
                     DText(PRESET_NOTES.getValue(preset), style = setText(13f, color = SetColors.onSurfaceVariant), maxLines = 8)
                 }
             }
@@ -216,6 +226,13 @@ fun SetLayout(state: SetLayoutState) {
                 }
                 ElementRow("Round keys", "123 and the action key as round pills.", st.pill != LayoutElements.DEFAULT.pill, { state.onChange(st.copy(pill = LayoutElements.DEFAULT.pill)) }) {
                     ElementSeg("pill", listOf("off" to "Off", "on" to "On"), if (st.pill) "on" else "off") { state.onChange(st.copy(pill = it == "on")) }
+                }
+                ElementRow("Emoji key", if (st.emojiKey == "emoji") "Tap for emoji, hold for your keyboards. A globe switches language instead." else "A globe: holding it does what a tap doesn’t.", st.emojiKey != LayoutElements.DEFAULT.emojiKey, { state.onChange(st.copy(emojiKey = LayoutElements.DEFAULT.emojiKey)) }) {
+                    ElementSeg("emojiKey", listOf("emoji" to "Emoji", "globe" to "Globe"), if (st.emojiKey == "emoji") "emoji" else "globe") { state.onChange(st.copy(emojiKey = it)) }
+                    if (st.emojiKey != "emoji") {
+                        DText("Tap the globe for", style = setText(14f, color = SetColors.onSurfaceVariant), modifier = Modifier.padding(top = 10.dp))
+                        ElementSeg("globeTap", listOf("globe" to "Next language", "globeEmoji" to "Emoji"), st.emojiKey) { state.onChange(st.copy(emojiKey = it)) }
+                    }
                 }
                 ElementRow("Key hints", "A symbol or accent in each key’s corner, typed by holding the key.", st.hints != LayoutElements.DEFAULT.hints, { state.onChange(st.copy(hints = LayoutElements.DEFAULT.hints)) }) {
                     ElementSeg("hints", listOf("off" to "Off", "accents" to "Accents", "symbols" to "Whole page"), st.hints) { state.onChange(st.copy(hints = it)) }

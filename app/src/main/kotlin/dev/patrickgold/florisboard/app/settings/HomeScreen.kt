@@ -160,8 +160,8 @@ fun HomeScreen() {
                 layoutPreset = layoutPreset,
                 onLayoutPreset = { i ->
                     when (i) {
-                        0 -> scope.launch { io.github.sillypuppyy.dogboard.settings.LayoutPrefs.write(prefs, io.github.sillypuppyy.dogboard.design.settings.LayoutElements.SIMPLE) }
-                        1 -> scope.launch { io.github.sillypuppyy.dogboard.settings.LayoutPrefs.write(prefs, io.github.sillypuppyy.dogboard.design.settings.LayoutElements.CLASSIC) }
+                        0 -> scope.launch { io.github.sillypuppyy.dogboard.settings.LayoutPrefs.write(prefs, io.github.sillypuppyy.dogboard.design.settings.LayoutElements.SIMPLE.copy(emojiKey = io.github.sillypuppyy.dogboard.settings.LayoutPrefs.read(prefs).emojiKey)) }
+                        1 -> scope.launch { io.github.sillypuppyy.dogboard.settings.LayoutPrefs.write(prefs, io.github.sillypuppyy.dogboard.design.settings.LayoutElements.CLASSIC.copy(emojiKey = io.github.sillypuppyy.dogboard.settings.LayoutPrefs.read(prefs).emojiKey)) }
                         else -> navController.navigate(Routes.Settings.Layout)
                     }
                 },

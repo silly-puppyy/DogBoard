@@ -467,7 +467,10 @@ fun ImeKeyboardBox(
                     panel = livePanel,
                     trackpadX = trackpadX,
                     // the key as it acts (ImeController: the globe when there's more than one language), not the stored setting
-                    fnKey = if (imeController.activeTouchModelOptions.collectAsState().value.fnKeyArrangement.simpleAction.output == ImeActions.SwitchToNextSubtype) "globe" else "emoji",
+                    fnKey = imeController.activeTouchModelOptions.collectAsState().value.fnKeyArrangement.let { a ->
+                        // a globe whenever the key switches language, on a tap or a hold (Settings › Layout › Emoji key)
+                        if ((listOf(a.simpleAction) + a.longPressActions).any { it.output == ImeActions.SwitchToNextSubtype }) "globe" else "emoji"
+                    },
                     actions = remember(imeController, clipItems) {
                         io.github.sillypuppyy.dogboard.design.KbActions(
                             onSlot = {},
