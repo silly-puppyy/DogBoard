@@ -113,7 +113,7 @@ fun ThemesScreen() {
         onReroll = { mode -> scope.launch { prefs.keyboard.spotReroll.set(mode) } },
         appColours = appColours,
         retPref = retPref,
-        onRet = { id, always -> scope.launch { prefs.keyboard.retColour.set(io.github.sillypuppyy.dogboard.design.ThemeChoice.withRet(retPref, id, always)) } },
+        onRet = { id, mode -> scope.launch { prefs.keyboard.retColour.set(io.github.sillypuppyy.dogboard.design.ThemeChoice.withRet(retPref, id, mode)) } },
         onAppColours = { v -> scope.launch { prefs.other.settingsColours.set(v) } },
         // :216 the canvas's next coat: (seed x 7 + 13) mod 97, never 0
         onShuffle = { scope.launch { prefs.keyboard.spotSeed.set(((seed * 7 + 13) % 97).takeIf { it != 0 } ?: 3) } },

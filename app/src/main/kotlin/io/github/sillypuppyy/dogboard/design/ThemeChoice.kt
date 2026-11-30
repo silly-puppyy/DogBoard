@@ -121,13 +121,22 @@ object ThemeChoice {
      * system, the night theme at night; a pair draws its own night version then, a light or dark
      * theme is what it is, one look for both stays one look.
      */
-    /** Settings › Themes › Return key, stored as "id=always;id=actions": whether [id]'s return key is coloured on plain fields. */
-    fun retAlways(pref: String, id: String): Boolean =
-        pref.split(';').firstOrNull { it.substringBefore('=') == id }?.substringAfter('=') == "always"
+    /**
+     * Settings › Themes › Return key, stored as "id=always;id=actions;id=plain": [id]'s return key in the theme's colour
+     * always, only when it sends or searches (iOS's tinting), or like the other function keys. The Pride flags default to
+     * plain: a coloured key fought the gradient behind it (user 2026-11-30); the rest to "actions".
+     */
+    fun retMode(pref: String, id: String): String =
+        pref.split(';').firstOrNull { it.substringBefore('=') == id }?.substringAfter('=')?.takeIf { it in RET_MODES }
+            ?: if (KbThemes.PRIDE.any { it.first == id }) "plain" else "actions"
 
-    /** [pref] with [id] set to [always]. */
-    fun withRet(pref: String, id: String, always: Boolean): String =
-        (pref.split(';').filter { it.isNotBlank() && it.substringBefore('=') != id } + "$id=${if (always) "always" else "actions"}").joinToString(";")
+    fun retAlways(pref: String, id: String): Boolean = retMode(pref, id) == "always"
+
+    val RET_MODES = listOf("plain", "actions", "always")
+
+    /** [pref] with [id] set to [mode] (one of [RET_MODES]). */
+    fun withRet(pref: String, id: String, mode: String): String =
+        (pref.split(';').filter { it.isNotBlank() && it.substringBefore('=') != id } + "$id=$mode").joinToString(";")
 
     fun resolve(c: Choice, systemDark: Boolean): Pair<String, Boolean> {
         val night = if (c.follow) systemDark else c.fixedNight

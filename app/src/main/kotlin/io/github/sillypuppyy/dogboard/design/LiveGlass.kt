@@ -54,11 +54,12 @@ data class LiveTheme(
     val photoPos: String = "center",
     /** Settings › Themes › Return key: the accent colour on plain fields too. */
     val retAlways: Boolean = false,
+    val retPlain: Boolean = false,
     /** Frosted keys: the photo blurred behind each key only (PhotoReadability.Look.frost). */
     val frost: Boolean = false,
 ) {
     /** [p] with the Glass tokens when Glass is on; the photo itself is drawn by [LiveGlassBackdrop]. */
-    fun apply(p: KbProps): KbProps = if (!glass) p.copy(theme = themeId, dark = themeDark, spotSeed = spotSeed, retAlways = retAlways) else p.copy(retAlways = retAlways, 
+    fun apply(p: KbProps): KbProps = if (!glass) p.copy(theme = themeId, dark = themeDark, spotSeed = spotSeed, retAlways = retAlways, retPlain = retPlain) else p.copy(retAlways = retAlways, retPlain = retPlain, 
         theme = "glass", dim = dim, wash = wash, keyDark = keyDark, blur = blur, keyOpacity = keyOpacity, photoLuminance = photoLuminance, backdrop = false,
         glassFg = glassFg, halo = halo, actColor = actColor, actFg = actFg,
     )
@@ -105,7 +106,7 @@ fun liveTheme(): LiveTheme {
         look.dim.toFloat(), look.blur, look.tint.toFloat(), (if (photoDark) v.darkLuminance.toFloat() else lum / 1000f),
         wash = look.wash.toFloat(), photoSat = look.sat.toFloat(), keyDark = look.keyDark, photoContrast = look.contrast.toFloat(), photoDark = photoDark, photoStamp = stamp, glassFg = look.labels, halo = look.halo,
         actColor = acc?.first, actFg = acc?.second, photoPos = pos, frost = look.frost,
-        retAlways = ThemeChoice.retAlways(retPref, if (glass) "glass" else id))
+        retAlways = ThemeChoice.retAlways(retPref, if (glass) "glass" else id), retPlain = ThemeChoice.retMode(retPref, if (glass) "glass" else id) == "plain")
 }
 
 /**

@@ -107,9 +107,9 @@ object KbThemes {
      * The Pride pack's dark versions (TEPride "Dark versions", ThemeEditor:732-736): the flag's arc moved into a dark band
      * (lightness 0.6-1.0 becomes 0.28-0.47) so white labels read everywhere; a white crest becomes a mid-grey peak, yellows
      * lean amber. Bi reads with white labels already: its dark version is the flag. Rainbow, Trans, Lesbian and MLM from
-     * ThemeEditor:733-736, Pan, Nonbinary and Aroace from the board's Dark strips (TEPride:82-97). The return key is the
-     * light version's flag colour moved into the same band ([darkAct]), not the board's light pastels: a bright return
-     * key stood out on the dark keyboard (user 2026-11-30: "the send button should be dark mode").
+     * ThemeEditor:733-736, Pan, Nonbinary and Aroace from the board's Dark strips (TEPride:82-97). The return key comes
+     * from the dark gradient itself ([darkAct]), not the board's light pastels: a bright return key stood out on the dark
+     * keyboard (user 2026-11-30: "the send button should be dark mode").
      */
     private val PRIDE_DARK: Map<String, List<String>> = mapOf(
         "pride" to (listOf("#5e0000", "#641d00", "#662e00", "#703100", "#673f00", "#5e4600", "#405100", "#055800", "#00513e", "#01446a", "#2a2f7c", "#401c6b", "#4a0057")),
@@ -130,17 +130,29 @@ object KbThemes {
             return m(*ThemeModel.toRoles(v, ThemeModel.Shape(), ThemeModel.bgCss(bg)).toList().toTypedArray())
         }
         val dark = PRIDE_DARK[id]
-        return mapOf("light" to roles(cols, act)) + (if (dark != null) mapOf("dark" to roles(dark, darkAct(act))) else emptyMap())
+        return mapOf("light" to roles(cols, act)) + (if (dark != null) mapOf("dark" to roles(dark, darkAct(dark))) else emptyMap())
     }
 
-    /** [hex] with its OKLab lightness lowered to [DARK_ACT_L] (hue and colourfulness kept): white labels read on it. */
-    private fun darkAct(hex: String): String {
-        val o = Oklab.of(Color(android.graphics.Color.parseColor(hex)))
-        if (o[0] > DARK_ACT_L) o[0] = DARK_ACT_L
+    /**
+     * The dark version's return key, from the gradient where the key sits (the bottom-right corner of a 150 deg gradient,
+     * about [ACT_AT] along it): its hue, a little more colourful, and lighter by [ACT_LIFT], at most [ACT_MAX_L] so a
+     * white label still reads. It belongs to the colours around it but stands out from them; a flag colour picked on
+     * its own clashed with the corner, or vanished into it (user 2026-11-30).
+     */
+    private fun darkAct(stops: List<String>): String {
+        val cs = stops.map { Oklab.of(css(it)) }
+        val pos = ACT_AT * (cs.size - 1)
+        val i = pos.toInt().coerceAtMost(cs.size - 2); val f = pos - i
+        val o = FloatArray(4) { k -> cs[i][k] + (cs[i + 1][k] - cs[i][k]) * f }
+        o[0] = (o[0] + ACT_LIFT).coerceAtMost(ACT_MAX_L)
+        o[1] *= ACT_CHROMA; o[2] *= ACT_CHROMA
         val c = Oklab.color(o)
         return "#%02x%02x%02x".format((c.red * 255).roundToInt(), (c.green * 255).roundToInt(), (c.blue * 255).roundToInt())
     }
-    private const val DARK_ACT_L = 0.45f
+    private const val ACT_AT = 0.9f
+    private const val ACT_LIFT = 0.17f
+    private const val ACT_MAX_L = 0.55f
+    private const val ACT_CHROMA = 1.2f
 
     // Kb:364
     private val DEF = mapOf(

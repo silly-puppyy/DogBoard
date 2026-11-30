@@ -73,7 +73,7 @@ class SetThemesState(
     val onAppColours: (String) -> Unit = {},
     /** Return key per theme ("id=always;id=actions", ThemeChoice.retAlways) and its setter. */
     val retPref: String = "",
-    val onRet: (String, Boolean) -> Unit = { _, _ -> },
+    val onRet: (String, String) -> Unit = { _, _ -> },
     /** The user's packs of saved themes (UserThemes), the one in use, picking one, and editing one. */
     val userPacks: List<io.github.sillypuppyy.dogboard.design.UserThemes.Pack> = emptyList(),
     val userTheme: String? = null,
@@ -190,15 +190,19 @@ fun SetThemes(state: SetThemesState) {
 
             // the return key's colour, a choice per theme in use
             for (id in (if (c.follow) listOf(c.day, c.night) else listOf(c.day)).distinct().filter { it != "dalmatian" }) {
-                val always = ThemeChoice.retAlways(state.retPref, id)
+                val mode = ThemeChoice.retMode(state.retPref, id)
                 Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(SetColors.row, RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                         DText(ThemeChoice.theme(id).name, style = setText(16f, 600)); DText("Theme options", style = setText(12f, color = SetColors.onSurfaceVariant))
                     }
                     DText("Return key", style = setText(14f, color = SetColors.onSurfaceVariant))
-                    Segmented("th:ret:$id", listOf("For actions", "Always coloured"), if (always) 1 else 0) { k -> state.onRet(id, k == 1) }
+                    Segmented("th:ret:$id", listOf("Like other keys", "For actions", "Always"), ThemeChoice.RET_MODES.indexOf(mode)) { k -> state.onRet(id, ThemeChoice.RET_MODES[k]) }
                     DText(
-                        if (always) "The return key is always in the theme's colour." else "Coloured when it sends or searches, plain for a new line.",
+                        when (mode) {
+                            "always" -> "The return key is always in the theme's colour."
+                            "plain" -> "The return key looks like shift and delete, even when it sends."
+                            else -> "Coloured when it sends or searches, plain for a new line (as on an iPhone)."
+                        },
                         style = setText(13f, color = SetColors.onSurfaceVariant).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Start), maxLines = 8,
                     )
                 }
@@ -210,9 +214,9 @@ fun SetThemes(state: SetThemesState) {
                         DText("Dalmatian", style = setText(16f, 600)); DText("Theme options", style = setText(12f, color = SetColors.onSurfaceVariant))
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val always = ThemeChoice.retAlways(state.retPref, "dalmatian")
+                        val mode = ThemeChoice.retMode(state.retPref, "dalmatian")
                         DText("Return key", style = setText(14f, color = SetColors.onSurfaceVariant))
-                        Segmented("th:ret:dalmatian", listOf("For actions", "Always coloured"), if (always) 1 else 0) { k -> state.onRet("dalmatian", k == 1) }
+                        Segmented("th:ret:dalmatian", listOf("Like other keys", "For actions", "Always"), ThemeChoice.RET_MODES.indexOf(mode)) { k -> state.onRet("dalmatian", ThemeChoice.RET_MODES[k]) }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         DText("New spots", style = setText(14f, color = SetColors.onSurfaceVariant))
@@ -612,7 +616,8 @@ private fun Preview(id: String, dark: Boolean, seed: Int, w: Float, h: Float, sc
     // the Photo theme shows the user's photo and the version it draws (it showed the design's stand-in photo)
     if (id == "glass") { SlotPreview(dark, w, h, scale, ring); return }
     val layout = io.github.sillypuppyy.dogboard.settings.LayoutPrefs.current()
-    val render = remember(id, dark, seed, layout) { KbSpec.render(KbProps(theme = id, dark = dark, width = 375f, bar = "bal", ret = "send", spotSeed = seed).inLayout(layout)) }
+    // the theme's own return key style (Pride: like the other keys)
+    val render = remember(id, dark, seed, layout) { KbSpec.render(KbProps(theme = id, dark = dark, width = 375f, bar = "bal", ret = "send", spotSeed = seed, retPlain = ThemeChoice.retMode("", id) == "plain").inLayout(layout)) }
     Box(Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(TILE_R)).then(if (ring != null) Modifier.cssShadow(listOf(ring), RoundedCornerShape(TILE_R)) else Modifier)) {
         Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }) {
             KbView(render)

@@ -137,7 +137,7 @@ fun KbView(r: KbRender, modifier: Modifier = Modifier) {
                     // the caps get only what they draw with, compared by value: a press redraws one cap,
                     // not the keyboard (every press, release and preview-fade frame recomposed all of
                     // them: 5 ms of recomposition + 4 ms of layout a frame on the phone)
-                    val frame = CapFrame(r.radius, r.rowTops, r.rowHs, r.rowH, r.floatH + r.barH + r.devH, r.mv, r.mh, r.capOp, r.labelOp)
+                    val frame = CapFrame(r.radius, r.rowTops, r.rowHs, r.rowH, r.floatH + r.barH + r.devH, r.mv, r.mh, r.capOp, r.labelOp, r.fit)
                     for ((ri, row) in r.rows.withIndex()) {
                         for (k in row.keys) if (!k.gap) KbKeyCap(frame, t, k, ri)
                     }
@@ -175,7 +175,7 @@ fun KbView(r: KbRender, modifier: Modifier = Modifier) {
 @androidx.compose.runtime.Immutable
 private data class CapFrame(
     val radius: Float, val rowTops: List<Float>, val rowHs: List<Float>, val rowH: Float, val top: Float,
-    val mv: Float, val mh: Float, val capOp: Float, val labelOp: Float,
+    val mv: Float, val mh: Float, val capOp: Float, val labelOp: Float, val fit: Float = 1f,
 )
 
 @Composable
@@ -222,8 +222,8 @@ private fun KbKeyCap(r: CapFrame, t: KbTokens, k: KbKey, ri: Int) {
             if (k.hint.isNotEmpty()) {
                 // Kb:178
                 DText(
-                    k.hint, Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 4.dp).alpha(r.labelOp),
-                    style = designTextStyle(t.hintFs.sp, t.hintFw, k.hintFg),
+                    k.hint, Modifier.align(Alignment.TopEnd).padding(top = (3 * r.fit).dp, end = 4.dp).alpha(r.labelOp),
+                    style = designTextStyle((t.hintFs * r.fit).sp, t.hintFw, k.hintFg),
                     overflow = TextOverflow.Visible,
                 )
             }

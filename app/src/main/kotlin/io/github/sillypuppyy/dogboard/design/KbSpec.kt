@@ -47,6 +47,8 @@ data class KbProps(
     /** The return key in the accent colour on plain fields too (Gboard), not only for an action (Send, Go: iPhone);
      *  the user's choice per theme, off unless set. */
     val retAlways: Boolean = false,
+    /** Settings › Themes › Return key "Like other keys": the return key drawn as a function key even when it sends. */
+    val retPlain: Boolean = false,
     val devAlt: String = "off",
     val dev: Boolean = false,
     val incognito: Boolean = false,
@@ -251,6 +253,8 @@ data class KbRender(
     val rowTops: List<Float> = emptyList(), val rowHs: List<Float> = emptyList(),
     val mv: Float,
     val mh: Float,
+    /** Labels, icons, hints and vertical gaps on short rows, against the design's row (see KbSpec.render). */
+    val fit: Float = 1f,
     val keyAreaH: Float,
     val navH: Float,
     val rows: List<KbRow>,
@@ -309,6 +313,10 @@ object KbSpec {
     /** Kb:577: long-press bar cell width and the key caps' side margin (dp). */
     const val LP_CELL = 34f
     const val KEY_MH = 3f
+    /** The design's letter row (216 dp key area / 4 rows): labels and gaps are drawn for it. */
+    const val DESIGN_ROW_H = 54f
+    /** Labels and gaps shrink with shorter rows down to this share (below it letters get hard to read). */
+    const val FIT_MIN = 0.65f
 
     /**
      * Kb:578-581: the long-press bar's left edge for a key cap at [capX] wide [capW] on a
@@ -549,7 +557,7 @@ object KbSpec {
             ))
             if (oneHanded == "right") stripL = s else stripR = s
         }
-        val mv = t.gapV ?: if (landscape) 4f else 6f
+        val mv0 = t.gapV ?: if (landscape) 4f else 6f
         val mh = t.gapH ?: KEY_MH
 
         // Kb:453-503 layouts
@@ -663,13 +671,21 @@ object KbSpec {
         val weights = io.github.sillypuppyy.dogboard.feel.Geometry.rowWeights(spec.size, numRow == "on" && plane == "base" && !landscape && spec.size > letterRows.size + 1)
         val rowHs = weights.map { it / weights.sum() * keyAreaH }
         val rowTops = rowHs.runningFold(0f) { acc, h -> acc + h }.dropLast(1)
+        // a shorter keyboard (height setting, number row) is the normal one scaled down, as LatinIME sizes labels and gaps
+        // by the key height (KeyDrawParams: letters 55 %, hints 25 % of it; vertical gap a share of the keyboard height):
+        // labels, icons, corner hints and the gaps above and below each key follow the letter rows' height against the
+        // design's 54 dp (216 / 4), never larger, at least 65 %. Fixed sizes on short rows let 25 sp letters and the
+        // corner hints collide (user 2026-11-30). Not in landscape: its key area is its own fixed design.
+        val letterRowH = (if (weights.size > 1 && weights[0] != weights[weights.size - 1]) rowHs.drop(1) else rowHs).minOrNull() ?: rowH
+        val fit = if (landscape) 1f else (letterRowH / DESIGN_ROW_H).coerceIn(FIT_MIN, 1f)
+        val mv = mv0 * fit
 
         // Kb:509-512
         val pressed = P.pressed.ifEmpty { if (P.previewFade != null) "" else P.preview }
         val scale = t.fsScale
         // labels and icons keep their size on every phone width (designer, 2026-11-14: only the
         // key widths stretch; the key area height is fixed per height setting)
-        val sizeScale = 1f
+        val sizeScale = fit
         val labelOp = if (trackpad) 0f else 1f
         val capOp = if (trackpad) 0.55f else 1f
 
@@ -757,6 +773,7 @@ object KbSpec {
                     val iconOnly = P.words.isNotEmpty() && P.actionLabel.isNullOrBlank() && P.localWord(ret) == null
                     if (word != null) {
                         bg = t.act; bgG = t.grad["actG"]; fg = t.actFg; shadow = t.actShadow; ts = t.actTs; aria = word
+                        if (P.retPlain) { bg = t.fn; bgG = t.grad["fnG"]; fg = t.fnFg; shadow = t.fnShadow; ts = t.fnTs }
                         // Kb:772
                         if (P.actionOff) { bg = t.fn; bgG = t.grad["fnG"]; fg = t.actOffFg ?: t.fnFg; shadow = t.fnShadow; ts = t.fnTs; aria = "$word, unavailable until you type" }
                         // Kb:774 (Gloss forces words); Panels:176 fits(): a word wider than the cap minus 8 dp a side shows the icon
@@ -919,7 +936,7 @@ object KbSpec {
         val H = hFloat + barH + devH + (if (only == "bar") 0f else keyAreaH) + (if (showNav) navH else 0f) + (if (floating) 8f else 0f)
 
         return KbRender(
-            only = only, t = t, W = W, H = H, radius = radius, kbW = kbW, rowH = rowH, rowTops = rowTops, rowHs = rowHs, mv = mv, mh = mh, keyAreaH = keyAreaH, navH = navH,
+            only = only, t = t, W = W, H = H, radius = radius, kbW = kbW, rowH = rowH, rowTops = rowTops, rowHs = rowHs, mv = mv, mh = mh, keyAreaH = keyAreaH, navH = navH, fit = fit,
             rows = rows, stripL = stripL, stripR = stripR, showBar = showBar, barH = barH, devH = devH, floatH = hFloat,
             showKeys = showKeys, showNav = showNav, navIcons = !landscape, labelOp = labelOp, capOp = capOp, pos = pos, pv = null, lp = null, lm = lm,
             mSlots = mSlots, slots = slots, barOp = if (trackpad) 0.35f else 1f,
