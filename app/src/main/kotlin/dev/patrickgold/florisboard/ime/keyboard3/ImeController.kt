@@ -648,6 +648,18 @@ class ImeController(
             expectedContentQueue.clear()
             resetFieldState()
             resetWordTracking() // after the new field's text is known, so predictions fit it
+            // the field differs from the keyboard's copy (ImeEditor.replaceText): read it again once this key is done
+            val editor = state.editor
+            editor.onOutOfSync = {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    this@ImeController.updateStateBlocking {
+                        if (state.editor === editor) editor.currentSelection()?.let { sel ->
+                            expectedContentQueue.clear()
+                            handleUpdateSelection(sel)
+                        }
+                    }
+                }
+            }
             io.github.sillypuppyy.dogboard.ime.LiveUi.closePanel() // a new field starts on the keys
         }
 
@@ -1893,7 +1905,9 @@ class ImeController(
             // DogBoard: remember the word being deleted into; report it once it is gone (iOS soft rejections)
             val wordBeforeDelete = trailingWord(state.content.surroundingText.textBefore)
             if (deletingWord == null && wordBeforeDelete.isNotEmpty()) deletingWord = wordBeforeDelete
-            super.emitBackspace()
+            val editor = state.editor
+            editor.backspaceFrom = state.content.surroundingText.textBefore
+            try { super.emitBackspace() } finally { editor.backspaceFrom = null }
             expectedContentQueue.push(state.content)
             if (trailingWord(state.content.surroundingText.textBefore).isEmpty()) {
                 deletingWord?.let { gone -> if (learningAllowed()) scope.launch { TypingEngine.noteDeleted(gone) } }

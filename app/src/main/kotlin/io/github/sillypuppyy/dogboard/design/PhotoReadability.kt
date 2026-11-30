@@ -23,8 +23,11 @@ object PhotoReadability {
         val actColor: String? = null,
         /** The key background [tint] is black rather than white (dark versions). */
         val keyDark: Boolean = false,
-        /** Frosted keys: the photo blurred behind each key only, sharp elsewhere (canvas TEPride; on by default). */
-        val frost: Boolean = true,
+        /**
+         * Frosted keys: the photo blurred behind each key only, sharp elsewhere (canvas TEPride). Off unless set in the
+         * photo theme's editor: the built-in photo themes have none.
+         */
+        val frost: Boolean = false,
     ) {
         val dim: Double get() = (1 - bright).coerceIn(0.0, 1.0)
         val wash: Double get() = ((bright - 1) * WASH).coerceIn(0.0, WASH)
@@ -139,7 +142,7 @@ data class PhotoVersions(
             .put("s", (l.sat * 100).toInt()).put("c", (l.contrast * 100).toInt()).apply { l.actColor?.let { put("ac", it) } }.put("kd", l.keyDark).put("fr", l.frost)
         private fun dec(j: org.json.JSONObject?) = if (j == null) null else PhotoReadability.Look(j.optInt("b", 100) / 100.0, j.optInt("k", 0) / 100.0,
             j.optInt("blur", 0).toFloat(), j.optString("labels", "auto"), j.optBoolean("halo", true), j.optInt("accent", 0),
-            j.optInt("s", 100) / 100.0, j.optInt("c", 100) / 100.0, j.optString("ac").takeIf { Regex("^#[0-9a-fA-F]{6}$").matches(it) }, j.optBoolean("kd", false), j.optBoolean("fr", true))
+            j.optInt("s", 100) / 100.0, j.optInt("c", 100) / 100.0, j.optString("ac").takeIf { Regex("^#[0-9a-fA-F]{6}$").matches(it) }, j.optBoolean("kd", false), j.optBoolean("fr", false))
 
         /**
          * From [json]; a theme saved before versions ([old] its one look, [a] its photo's analysis) keeps that look

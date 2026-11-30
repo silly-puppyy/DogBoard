@@ -501,6 +501,29 @@ object UserThemes {
         marker.writeText("1")
     }
 
+    /**
+     * Once: the built-in photo themes (the Photos pack) were installed with frosted keys on, the default then; they have
+     * none now (an option for the user's own photo themes). The keyboard's photo slot follows when one of them is on it.
+     */
+    suspend fun unfrostPhotos(context: Context, prefs: FlorisPreferenceModel) {
+        val marker = File(root(context), ".photos-unfrost")
+        if (marker.isFile || !packsFile(context).isFile) return
+        val ids = rawPacks(context).filter { it.first.endsWith("ph") }.flatMap { it.second.second }
+        for (id in ids) {
+            val f = File(dir(context, id), "theme.json")
+            val j = runCatching { JSONObject(f.readText()) }.getOrNull() ?: continue
+            val looks = j.optJSONObject("params")?.optJSONObject("looks") ?: continue
+            for (k in listOf("bright", "dark")) looks.optJSONObject(k)?.put("fr", false)
+            f.writeText(j.toString(1))
+        }
+        if (prefs.keyboard.userTheme.get() in ids) runCatching {
+            val slot = JSONObject(prefs.keyboard.glassLooks.get())
+            for (k in listOf("bright", "dark")) slot.optJSONObject(k)?.put("fr", false)
+            prefs.keyboard.glassLooks.set(slot.toString())
+        }
+        marker.writeText("1")
+    }
+
     /** First run with saved themes: an existing photo becomes the first theme, "My photo". */
     suspend fun migrate(context: Context, prefs: FlorisPreferenceModel) {
         if (packsFile(context).isFile || !GlassPhoto.file(context).isFile || prefs.keyboard.glassPhotoStamp.get() == 0L) return

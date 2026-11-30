@@ -76,6 +76,27 @@ open class ImeEditor(
     ) {
         val ic = ic.get() ?: return
         val replaced = range.last + 1 - range.first
+        // A backspace goes out as a delete at the cursor (as Gboard sends it), not as the word put back one letter
+        // shorter: the field may hold other text than the keyboard's copy. Firefox's address bar takes the first delete
+        // after a website completion as removing the completion, keeps the letter and reports no change; the next
+        // shortened word then went over text it didn't match ("wiki", two deletes: "wii"; Firefox 161, emulator
+        // 2026-11-30). A delete removes the letter the field has, and the field's report brings the copy back in line.
+        // (a backspace that changes the word instead, as some scripts' do, is written as before)
+        val copy = backspaceFrom?.takeLast(replaced)
+        if (copy != null && copy.length == replaced && copy.startsWith(text) && !plainMode && newComposition == null &&
+            newSelection.start == range.first + text.length && newSelection.end == newSelection.start
+        ) {
+            val old = ic.getTextBeforeCursor(replaced, 0)?.toString()
+            ic.deleteSurroundingText(replaced - text.length, 0)
+            remember(range, text)
+            // the field had other text than the copy: the copy is read again once this key is done (the field's own
+            // report may not tell: its new cursor can equal one the copy expected)
+            if (old != null && old != copy) {
+                android.util.Log.i("DogBoardEditor", "${info.packageName}: the field differs from the keyboard's copy; reading it again")
+                onOutOfSync?.invoke()
+            }
+            return
+        }
         // Terminals (Termux, SSH clients) keep no text: a replacement there is appended ("dir" arrived as
         // "ddidir"). Such a field types plainly: raw-input fields from the start, others
         // once we are about to replace text the field says it doesn't have, or a replacement was appended.
@@ -122,7 +143,13 @@ open class ImeEditor(
         ic.beginBatchEdit()
         ic.setComposingRegion(range.first, range.last + 1)
         ic.commitText(text, 1)
-        ic.setSelection(newSelection.start, newSelection.end)
+        // commitText leaves the cursor after the text: a setSelection there anyway is not sent. Firefox's address bar
+        // takes a cursor move while it shows a website completion as the move into it, and put its cursor one letter
+        // back: the next key's replacement no longer matched the field and was dropped ("wik" typed as "wi", then
+        // nothing; Firefox 161, emulator 2026-11-30)
+        if (newSelection.start != range.first + text.length || newSelection.end != newSelection.start) {
+            ic.setSelection(newSelection.start, newSelection.end)
+        }
         setComposition(newComposition)
         ic.endBatchEdit()
     }
@@ -148,6 +175,20 @@ open class ImeEditor(
         plainMode = true
         checksLeft = 0
         android.util.Log.i("DogBoardEditor", "${info.packageName}: the field $why; plain typing (inputType 0x%x)".format(info.base.inputType))
+    }
+
+    /** DogBoard: the edit under way is a backspace, and the keyboard's copy of the text before the cursor (set around it). */
+    var backspaceFrom: String? = null
+
+    /** DogBoard: the field differs from the keyboard's copy of it (see [replaceText]); set by the controller. */
+    var onOutOfSync: (() -> Unit)? = null
+
+    /** DogBoard: the field's selection now, from its extracted text; null if the app doesn't give it. */
+    fun currentSelection(): K3TextRange? {
+        val ic = ic.get() ?: return null
+        val et = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0) ?: return null
+        if (et.selectionStart < 0) return null
+        return K3TextRange(et.startOffset + et.selectionStart, et.startOffset + et.selectionEnd)
     }
 
     private var lastStart = -1

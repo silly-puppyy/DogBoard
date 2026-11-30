@@ -711,7 +711,8 @@ object KbSpec {
                     if (plane == "base") P.keyLabels[base]?.let { label = it }
                     // Kb:747-751
                     if (plane == "base" && hintKind != "off") {
-                        if (hintKind == "symbols") hint = letterPlace[base]?.let { (r, j) -> positionalHint(r, j) } ?: ""
+                        // with the number row on, the top row's digits are keys already: no second set as hints
+                        if (hintKind == "symbols") hint = letterPlace[base]?.takeIf { it.first != 0 || numRow != "on" }?.let { (r, j) -> positionalHint(r, j) } ?: ""
                         // a live layout's own long-press default (German ä before à: the hint showed à while holding
                         // the key picked ä, 2026-11-25), else the design's set
                         else liveHints[base]?.let { hint = if (upper) up(it) else it }

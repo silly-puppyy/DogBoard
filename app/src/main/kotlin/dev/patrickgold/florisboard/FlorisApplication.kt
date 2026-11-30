@@ -154,6 +154,7 @@ class FlorisApplication : Application() {
             )
             Log.i("PREFS", resultNoBackupPrefs.toString())
             preferenceStoreLoaded.value = true
+            runCatching { val prefs by FlorisPreferenceStore; io.github.sillypuppyy.dogboard.design.UserThemes.unfrostPhotos(this@FlorisApplication, prefs) }
             // DogBoard: a first start in another language adds the phone's languages (once per install)
             runCatching { io.github.sillypuppyy.dogboard.ime.FirstLanguages.run(this@FlorisApplication) }
                 .onFailure { Log.w("DogBoardPerf", "first languages: ${it.message}") }

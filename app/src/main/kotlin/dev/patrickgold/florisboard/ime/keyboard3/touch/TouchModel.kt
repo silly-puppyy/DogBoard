@@ -481,7 +481,8 @@ private fun computeTouchKeyboard(
                             val digit = place?.takeIf { options.numberRowLongPress && it.first == 0 }
                                 ?.let { (_, j) -> DIGITS.getOrNull(j) }?.let { K3KeyId("s-$it") }?.takeIf { model.keys.byKeyId[it] != null }
                             // the hinted symbol as a key of the layout that types it (the symbol planes have them all)
-                            val symbol = place?.takeIf { options.symbolLongPress }
+                            // (not the top row's digits with the number row on: they are keys already, the key keeps its accents)
+                            val symbol = place?.takeIf { options.symbolLongPress && !(options.showNumberRow && it.first == 0) }
                                 ?.let { (r, j) -> io.github.sillypuppyy.dogboard.design.KbSpec.positionalHint(r, j) }
                                 ?.let { sym -> symbolKeyIds(model)[sym] }
                             // a second language's letters (ExtraLetters) come first, the key's own after: English QWERTY typed
