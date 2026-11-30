@@ -191,6 +191,7 @@ fun SuggestionsScreen() {
     val emojiMode by prefs.suggestion.emojiMode.collectAsState()
     val offensive by prefs.suggestion.blockPossiblyOffensive.collectAsState()
     val beforeTyping by prefs.suggestion.beforeTyping.collectAsState()
+    val longWords by prefs.suggestion.longWords.collectAsState()
     SetPage("Suggestions") {
         SetGroup("Suggestion bar") {
             SetSwitchRow("sg:on", "Suggestions", "Three words above the keys as you type.", suggestions) { v ->
@@ -201,6 +202,13 @@ fun SuggestionsScreen() {
                 val modes = listOf(EmojiSuggestionMode.OFF, EmojiSuggestionMode.AFTER_USE, EmojiSuggestionMode.ALWAYS)
                 Segmented("sg:emoji", listOf("Off", "After you use them", "Always"), modes.indexOf(emojiMode), listOf(0.7f, 1.6f, 0.9f)) { i ->
                     scope.launch { prefs.suggestion.emojiMode.set(modes[i]) }
+                }
+            }
+            Column(Modifier.fillMaxWidth().background(SetColors.row).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TitleSub("Long words", "When a suggestion is too long for its space: narrow its letters, end it in “…”, or fade its end.")
+                val choices = listOf("squash", "ellipsis", "fade")
+                Segmented("sg:long", listOf("Shrink", "Ellipsis", "Fade"), choices.indexOf(longWords).coerceAtLeast(0), listOf(1f, 1f, 1f)) { i ->
+                    scope.launch { prefs.suggestion.longWords.set(choices[i]) }
                 }
             }
             // "an option to show the tools vs first word suggestions by default"

@@ -818,6 +818,8 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         // DogBoard: what the bar shows in an empty field: "suggestions" (iOS: predicted first
         // words) or "tools" (Gboard: the tool row until you type)
         val beforeTyping = string(key = "suggestion__before_typing", default = "suggestions")
+        /** DogBoard: a suggestion too long for its slot: squash (narrowed, then cut in the middle), ellipsis (cut at the end) or fade. */
+        val longWords = string(key = "suggestion__long_words", default = "squash")
         val api30InlineSuggestionsEnabled = boolean(
             key = "suggestion__api30_inline_suggestions_enabled",
             default = true,

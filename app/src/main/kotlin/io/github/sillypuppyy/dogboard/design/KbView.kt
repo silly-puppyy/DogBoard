@@ -590,8 +590,8 @@ private fun RowScope.KbSlots(r: KbRender) {
 
 private val SLOT_PADDING_H = 12.dp
 
-/** Fade length for "fade" overflow. Provisional: Apple's mask length is not measured yet. */
-private val FADE_LENGTH = 16.dp
+/** Fade length for "fade" overflow: the last 24 dp of a word that doesn't fit fade out. */
+private val FADE_LENGTH = 24.dp
 
 private fun slotStyle(s: KbSlot) = designTextStyle(s.fs.sp, s.wt, s.fg).copy(lineHeight = 20.sp)
 
@@ -603,8 +603,11 @@ private fun SlotText(r: KbRender, s: KbSlot) {
         .cssShadow(s.ring.filter { it.inset }, RoundedCornerShape(50))
         .padding(horizontal = SLOT_PADDING_H, vertical = 6.dp)
     if (r.slotOverflow != "fade") {
-        if (s.ts.isEmpty()) DText(s.text, chip, style = slotStyle(s), maxLines = 1, squash = true)
-        else Box(chip) { TextShadows(s.ts) { sh, _ -> DText(s.text, style = slotStyle(s).copy(shadow = sh), maxLines = 1, squash = true) } }
+        // "ellipsis": the word keeps its size and ends in "…" (Settings › Suggestions › Long words)
+        val squash = r.slotOverflow != "ellipsis"
+        val ov = if (squash) androidx.compose.ui.text.style.TextOverflow.Visible else androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        if (s.ts.isEmpty()) DText(s.text, chip, style = slotStyle(s), maxLines = 1, overflow = ov, squash = squash)
+        else Box(chip) { TextShadows(s.ts) { sh, _ -> DText(s.text, style = slotStyle(s).copy(shadow = sh), maxLines = 1, overflow = ov, squash = squash) } }
         return
     }
     // "fade": the word keeps its size; if it is wider than the slot, it starts at the left edge

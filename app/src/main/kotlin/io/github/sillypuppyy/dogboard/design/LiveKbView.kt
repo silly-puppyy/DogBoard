@@ -286,6 +286,8 @@ fun LiveKbBar(
         val chipBar = chips.isNotEmpty() && !toolRow && removed == null
         val clip = !chipBar && clipLabel != null && !toolRow && removed == null && strip.all { it.kind == io.github.sillypuppyy.dogboard.engine.Suggestion.Kind.PREDICTION }
         val trackpad by io.github.sillypuppyy.dogboard.ime.LiveUi.trackpad.collectAsState()
+        val prefs by dev.patrickgold.florisboard.app.FlorisPreferenceStore
+        val longWords = remember { prefs.suggestion.longWords.asFlow() }.collectAsState(prefs.suggestion.longWords.get()).value
         val clipFilter by io.github.sillypuppyy.dogboard.ime.LiveUi.clipFilter.collectAsState()
         val props = KbProps(
             dark = dark, slots = if (toolRow || incognitoNote || removed != null || clip || chipBar) null else slots,
@@ -295,6 +297,7 @@ fun LiveKbBar(
             panel = panel, width = maxWidth.value, only = "bar", incognito = incognito, trackpad = trackpad,
             removedWord = removed ?: "", clipFilter = clipFilter, emojiSearch = emojiSearch,
             bgTop = bg.top, bgH = bg.height,
+            slotOverflow = longWords,
         )
         val themed = liveTheme().apply(props)
         val render = remember(themed) { KbSpec.render(themed) }
