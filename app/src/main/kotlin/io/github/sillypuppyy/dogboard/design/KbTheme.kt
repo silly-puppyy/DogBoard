@@ -106,19 +106,20 @@ object KbThemes {
     /**
      * The Pride pack's dark versions (TEPride "Dark versions", ThemeEditor:732-736): the flag's arc moved into a dark band
      * (lightness 0.6-1.0 becomes 0.28-0.47) so white labels read everywhere; a white crest becomes a mid-grey peak, yellows
-     * lean amber. Bi reads with white labels already: its dark version is the flag. Rainbow, Trans, Lesbian and MLM with
-     * their return keys from ThemeEditor:733-736; Pan, Nonbinary and Aroace from the board's Dark strips (TEPride:82-97),
-     * their return keys a flag colour light enough for the dark band. (colours, return key)
+     * lean amber. Bi reads with white labels already: its dark version is the flag. Rainbow, Trans, Lesbian and MLM from
+     * ThemeEditor:733-736, Pan, Nonbinary and Aroace from the board's Dark strips (TEPride:82-97). The return key is the
+     * light version's flag colour moved into the same band ([darkAct]), not the board's light pastels: a bright return
+     * key stood out on the dark keyboard (user 2026-11-30: "the send button should be dark mode").
      */
-    private val PRIDE_DARK: Map<String, Pair<List<String>, String>> = mapOf(
-        "pride" to (listOf("#5e0000", "#641d00", "#662e00", "#703100", "#673f00", "#5e4600", "#405100", "#055800", "#00513e", "#01446a", "#2a2f7c", "#401c6b", "#4a0057") to "#b569c5"),
-        "trans" to (listOf("#00455b", "#274863", "#554256", "#763646", "#6d424b", "#624c50", "#535353", "#624c50", "#6d424b", "#763646", "#554256", "#274863", "#00455b") to "#f5a9b8"),
-        "bi" to (listOf("#d60270", "#9b4f96", "#0038a8") to "#d60270"),
-        "pan" to (listOf("#5c002d", "#6c002b", "#7b001b", "#7b2100", "#723600", "#723b00", "#684400", "#634600", "#574900", "#2e503b", "#004c55", "#00445d", "#003c5c") to "#21b1ff"),
-        "lesbian" to (listOf("#580c00", "#661b00", "#6f2900", "#733600", "#773d10", "#684a38", "#535353", "#684658", "#77335b", "#800f5b", "#78004f", "#6a0041", "#580032") to "#d362a4"),
-        "nonbinary" to (listOf("#6a4e00", "#6a4e00", "#6a4e00", "#5f5134", "#535353", "#594c66", "#5e4177", "#613286", "#641992", "#57277a", "#492d61", "#3a2e46", "#2b2b2b") to "#fcf434"),
-        "aroace" to (listOf("#552700", "#5e3100", "#633b00", "#654400", "#6b4700", "#654d2b", "#535353", "#405562", "#25546e", "#004e72", "#00456a", "#10395a", "#142b48") to "#62aedc"),
-        "mlm" to (listOf("#003225", "#004032", "#004c3c", "#005640", "#005d3e", "#395a4a", "#535353", "#3e546b", "#215180", "#2d3f94", "#3520a5", "#37198a", "#350d6d") to "#7bade2"),
+    private val PRIDE_DARK: Map<String, List<String>> = mapOf(
+        "pride" to (listOf("#5e0000", "#641d00", "#662e00", "#703100", "#673f00", "#5e4600", "#405100", "#055800", "#00513e", "#01446a", "#2a2f7c", "#401c6b", "#4a0057")),
+        "trans" to (listOf("#00455b", "#274863", "#554256", "#763646", "#6d424b", "#624c50", "#535353", "#624c50", "#6d424b", "#763646", "#554256", "#274863", "#00455b")),
+        "bi" to (listOf("#d60270", "#9b4f96", "#0038a8")),
+        "pan" to (listOf("#5c002d", "#6c002b", "#7b001b", "#7b2100", "#723600", "#723b00", "#684400", "#634600", "#574900", "#2e503b", "#004c55", "#00445d", "#003c5c")),
+        "lesbian" to (listOf("#580c00", "#661b00", "#6f2900", "#733600", "#773d10", "#684a38", "#535353", "#684658", "#77335b", "#800f5b", "#78004f", "#6a0041", "#580032")),
+        "nonbinary" to (listOf("#6a4e00", "#6a4e00", "#6a4e00", "#5f5134", "#535353", "#594c66", "#5e4177", "#613286", "#641992", "#57277a", "#492d61", "#3a2e46", "#2b2b2b")),
+        "aroace" to (listOf("#552700", "#5e3100", "#633b00", "#654400", "#6b4700", "#654d2b", "#535353", "#405562", "#25546e", "#004e72", "#00456a", "#10395a", "#142b48")),
+        "mlm" to (listOf("#003225", "#004032", "#004c3c", "#005640", "#005d3e", "#395a4a", "#535353", "#3e546b", "#215180", "#2d3f94", "#3520a5", "#37198a", "#350d6d")),
     )
 
     /** A flag as the editor would make it (ThemeEditor:707 flag()), with its dark version ([PRIDE_DARK]). */
@@ -129,8 +130,17 @@ object KbThemes {
             return m(*ThemeModel.toRoles(v, ThemeModel.Shape(), ThemeModel.bgCss(bg)).toList().toTypedArray())
         }
         val dark = PRIDE_DARK[id]
-        return mapOf("light" to roles(cols, act)) + (if (dark != null) mapOf("dark" to roles(dark.first, dark.second)) else emptyMap())
+        return mapOf("light" to roles(cols, act)) + (if (dark != null) mapOf("dark" to roles(dark, darkAct(act))) else emptyMap())
     }
+
+    /** [hex] with its OKLab lightness lowered to [DARK_ACT_L] (hue and colourfulness kept): white labels read on it. */
+    private fun darkAct(hex: String): String {
+        val o = Oklab.of(Color(android.graphics.Color.parseColor(hex)))
+        if (o[0] > DARK_ACT_L) o[0] = DARK_ACT_L
+        val c = Oklab.color(o)
+        return "#%02x%02x%02x".format((c.red * 255).roundToInt(), (c.green * 255).roundToInt(), (c.blue * 255).roundToInt())
+    }
+    private const val DARK_ACT_L = 0.45f
 
     // Kb:364
     private val DEF = mapOf(

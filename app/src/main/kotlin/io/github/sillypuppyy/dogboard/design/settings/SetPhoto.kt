@@ -126,7 +126,7 @@ fun SetPhoto(state: SetPhotoState) {
                 val props = KbProps(
                     theme = "glass", bar = "bal", ret = "send", width = kbWidth, dim = st.dim.toFloat(), wash = st.wash.toFloat(), keyDark = st.keyDark, blur = st.blur, keyOpacity = st.tint.toFloat(),
                     glassFg = m?.fg ?: st.labels, halo = st.halo, actColor = acc?.first, actFg = acc?.second, backdrop = false,
-                )
+                ).inLayout(io.github.sillypuppyy.dogboard.settings.LayoutPrefs.current())
                 val render = remember(props) { KbSpec.render(props) }
                 Box(Modifier.width(kbWidth.dp).height(render.H.dp).clip(RoundedCornerShape(8.dp))) {
                     state.shownPhoto?.let { p ->

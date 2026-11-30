@@ -81,6 +81,16 @@ data class LayoutElements(
     }
 }
 
+/**
+ * A theme preview drawn with the user's layout [e]: bottom row, symbol keys, pills, hints, space label, action key, letter
+ * case and the emoji or globe key. Not the number row: a tile keeps its height, and a fifth row would squash its keys.
+ */
+fun KbProps.inLayout(e: LayoutElements) = copy(
+    kstyle = if (e.bottom == "classic") "android" else "ios", numberRow = false, numRow = if (e.numRow == "hints") "hints" else "off",
+    hintKind = e.hints, spaceLabel = e.space, actionStyle = e.action, caseMode = e.caseMode, symbols = e.symbols, pillKeys = e.pill,
+    fnKey = if (e.emojiKey == "emoji") "emoji" else "globe",
+)
+
 /** What the live page shows and does: the stored elements and a setter (the screen saves each change). */
 class SetLayoutState(
     val elements: LayoutElements,

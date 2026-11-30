@@ -126,7 +126,8 @@ fun SetGradient(state: SetGradientState) {
             // the keyboard, inset 16 dp with concentric corners as on the Photo page
             BoxWithConstraints(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(SetColors.row).padding(16.dp), contentAlignment = Alignment.TopCenter) {
                 val w = maxWidth.value
-                val render = remember(g.id, w) { KbSpec.render(KbProps(theme = g.id, width = w, bar = "bal", ret = "send")) }
+                val layout = io.github.sillypuppyy.dogboard.settings.LayoutPrefs.current()
+                val render = remember(g.id, w, layout) { KbSpec.render(KbProps(theme = g.id, width = w, bar = "bal", ret = "send").inLayout(layout)) }
                 Box(Modifier.width(w.dp).height(render.H.dp).clip(RoundedCornerShape(8.dp))) { KbView(render) }
             }
 

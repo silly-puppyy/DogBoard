@@ -55,6 +55,21 @@ object LayoutPrefs {
         })
     }
 
+    /**
+     * The layout elements as set, for the theme previews (Themes, Photo, Gradient, the editor): they draw the keyboard
+     * the user has, not the iPhone-style default (user 2026-11-30). Followed as they change.
+     */
+    @Composable
+    fun current(): LayoutElements {
+        val prefs by FlorisPreferenceStore
+        prefs.keyboard.numberRow.collectAsState().value; prefs.keyboard.numberRowLongPress.collectAsState().value
+        prefs.keyboard.bottomRow.collectAsState().value; prefs.keyboard.hintKind.collectAsState().value
+        prefs.keyboard.spaceLabel.collectAsState().value; prefs.keyboard.actionKeyWords.collectAsState().value
+        prefs.keyboard.capsLabels.collectAsState().value; prefs.keyboard.symbolPages.collectAsState().value
+        prefs.keyboard.pillKeys.collectAsState().value; prefs.keyboard.fnKeyArrangement.collectAsState().value
+        return read(prefs)
+    }
+
     /** Settings home "Layout style": 0 iPhone-style, 1 Android-style, 2 Custom (any mix). */
     fun presetIndex(e: LayoutElements) = when (e.presetPart()) { LayoutElements.SIMPLE -> 0; LayoutElements.CLASSIC -> 1; else -> 2 }
 }

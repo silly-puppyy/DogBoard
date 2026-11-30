@@ -586,9 +586,10 @@ private fun SlotPreview(dark: Boolean, w: Float, h: Float, scale: Float, ring: C
 @Composable
 private fun PhotoPreview(img: androidx.compose.ui.graphics.ImageBitmap, look: io.github.sillypuppyy.dogboard.design.UserThemes.PhotoLook?, name: String, width: Float = 173f, scale: Float = 0.4613f) {
     val l = look ?: io.github.sillypuppyy.dogboard.design.UserThemes.PhotoLook(0.35f, 0.3f, 0.3f, "auto", true, null, null, "center")
-    val render = remember(l) {
+    val layout = io.github.sillypuppyy.dogboard.settings.LayoutPrefs.current()
+    val render = remember(l, layout) {
         KbSpec.render(KbProps(theme = "glass", width = 375f, bar = "bal", ret = "send", dim = l.dim, wash = l.wash, keyDark = l.keyDark, keyOpacity = l.keyOpacity, photoLuminance = l.luminance,
-            glassFg = l.labels, halo = l.halo, actColor = l.actColor, actFg = l.actFg, backdrop = false))
+            glassFg = l.labels, halo = l.halo, actColor = l.actColor, actFg = l.actFg, backdrop = false).inLayout(layout))
     }
 
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(TILE_R))) {
@@ -610,7 +611,8 @@ private fun PhotoPreview(img: androidx.compose.ui.graphics.ImageBitmap, look: io
 private fun Preview(id: String, dark: Boolean, seed: Int, w: Float, h: Float, scale: Float, ring: CssShadow?) {
     // the Photo theme shows the user's photo and the version it draws (it showed the design's stand-in photo)
     if (id == "glass") { SlotPreview(dark, w, h, scale, ring); return }
-    val render = remember(id, dark, seed) { KbSpec.render(KbProps(theme = id, dark = dark, width = 375f, bar = "bal", ret = "send", spotSeed = seed)) }
+    val layout = io.github.sillypuppyy.dogboard.settings.LayoutPrefs.current()
+    val render = remember(id, dark, seed, layout) { KbSpec.render(KbProps(theme = id, dark = dark, width = 375f, bar = "bal", ret = "send", spotSeed = seed).inLayout(layout)) }
     Box(Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(TILE_R)).then(if (ring != null) Modifier.cssShadow(listOf(ring), RoundedCornerShape(TILE_R)) else Modifier)) {
         Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }) {
             KbView(render)

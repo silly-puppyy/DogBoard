@@ -1,5 +1,6 @@
 package io.github.sillypuppyy.dogboard.settings
 
+import io.github.sillypuppyy.dogboard.design.settings.inLayout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -210,6 +211,7 @@ fun ThemeEditorScreen(id: String, start: String, pack: String) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val spec = ThemeModel.encode(t.copy(light = if (edit == "light") v else t.light, dark = if (edit == "dark") v else t.dark))
                 val props = KbProps(theme = spec, dark = edit == "dark", width = maxWidth.value, bar = "empty", ret = "return")
+                    .inLayout(LayoutPrefs.current())
                 val render = remember(props) { KbSpec.render(props) }
                 KbView(render)
             }
