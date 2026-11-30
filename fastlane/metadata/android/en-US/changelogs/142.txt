@@ -1,0 +1,6 @@
+- Firefox's address bar: typing and deleting keep working when it fills in a website
+- Layout: the emoji key can be a globe (tap for the next language, hold for emoji, or the other way round)
+- Pride themes have dark versions; their return key looks like the other keys (Themes › Return key)
+- Suggestions › Long words: shrink, ellipsis or fade
+- Short keyboards scale their letters, hints and gaps; theme previews show your layout
+- Number row with Whole page hints: digits no longer shown twice; built-in photo themes without frosted keys
