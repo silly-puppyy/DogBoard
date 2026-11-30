@@ -30,7 +30,7 @@ object ThemeChoice {
         Theme("peach", "Peach", "2 colours", "light"),
         Theme("gloss", "Gloss", "Glossy caps, pressed-in labels", "light"),
         Theme("mech", "Mechanical", "Sculpted keycaps, with their sound", "pair"),
-    ) + KbThemes.PRIDE.map { (id, name, f) -> Theme(id, name, "${f.first.size} colours", "light") }
+    ) + KbThemes.PRIDE.map { (id, name, f) -> Theme(id, name, "${f.first.size} colours", "pair") }
     private val byId = THEMES.associateBy { it.id }
     fun theme(id: String): Theme = if (id == "glass") byId.getValue("glass").let { it.copy(name = glassName ?: it.name, mode = glassMode) } else byId[id] ?: GradientSpec.parse(id)?.let { g ->
         Theme(id, userNames[id] ?: "Your gradient", if (g.colors.size == 1) "Solid colour" else "${g.colors.size} colours", if (g.white) "dark" else "light")
