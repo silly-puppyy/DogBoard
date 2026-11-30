@@ -82,19 +82,43 @@ open class ImeEditor(
         // shortened word then went over text it didn't match ("wiki", two deletes: "wii"; Firefox 161, emulator
         // 2026-11-30). A delete removes the letter the field has, and the field's report brings the copy back in line.
         // (a backspace that changes the word instead, as some scripts' do, is written as before)
+        // A backspace with nothing before the cursor still goes out as a delete: LatinIME sends one "for broken apps that
+        // expect something to happen" (a recipient field's chips, a field that deletes its own placeholder)
+        if (backspaceFrom != null && replaced == 0 && text.isEmpty()) {
+            if (plainMode) sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL) else ic.deleteSurroundingText(1, 0)
+            return
+        }
         val copy = backspaceFrom?.takeLast(replaced)
-        if (copy != null && copy.length == replaced && copy.startsWith(text) && !plainMode && newComposition == null &&
+        if (copy != null && text.length < replaced && copy.length == replaced && copy.startsWith(text) && !plainMode && newComposition == null &&
             newSelection.start == range.first + text.length && newSelection.end == newSelection.start
         ) {
             val old = ic.getTextBeforeCursor(replaced, 0)?.toString()
-            ic.deleteSurroundingText(replaced - text.length, 0)
+            // a field with no text to read (a terminal, an SSH app's view) gets the Delete key itself, as LatinIME sends it
+            // when the cursor is unknown or the field is TYPE_NULL; deleting text it doesn't hold did nothing
+            if (old.isNullOrEmpty()) {
+                repeat(replaced - text.length) { sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL) }
+                switchToPlain("keeps no text")
+            } else ic.deleteSurroundingText(replaced - text.length, 0)
             remember(range, text)
             // the field had other text than the copy: the copy is read again once this key is done (the field's own
             // report may not tell: its new cursor can equal one the copy expected)
-            if (old != null && old != copy) {
+            if (!old.isNullOrEmpty() && old != copy) {
                 android.util.Log.i("DogBoardEditor", "${info.packageName}: the field differs from the keyboard's copy; reading it again")
                 onOutOfSync?.invoke()
             }
+            return
+        }
+        // Typing goes out as the new letters at the cursor (commitText), as LatinIME types in every field that isn't
+        // composing: rewriting the whole word through a composing region on each key is what editors with their own ideas
+        // about the text mishandle (Firefox's address bar completing a website; terminals). When the key only adds to
+        // what the keyboard last wrote there (or to nothing), only the addition is sent; a real replacement (a correction,
+        // a picked suggestion) still goes through the region below.
+        if (!plainMode && newComposition == null && text.length > replaced &&
+            newSelection.start == range.first + text.length && newSelection.end == newSelection.start &&
+            (replaced == 0 || (range.first == lastStart && lastText.length == replaced && text.startsWith(lastText)))
+        ) {
+            ic.commitText(text.substring(replaced), 1)
+            remember(range, text)
             return
         }
         // Terminals (Termux, SSH clients) keep no text: a replacement there is appended ("dir" arrived as
@@ -117,7 +141,12 @@ open class ImeEditor(
                 // the previous word is stale. Only this replacement is skipped: switching the whole field to
                 // plain typing turned autocorrect off for the rest of the conversation (emulator 2026-11-19:
                 // "the field keeps no text" in an ordinary text field, after which nothing was corrected)
-                android.util.Log.i("DogBoardEditor", "${info.packageName}: stale replacement skipped ($replaced chars, the field has ${before.length})")
+                // A key is never lost (LatinIME never drops one): what it adds goes in at the cursor, and the copy is read
+                // again. Skipping it lost every key after Firefox moved its cursor under a website completion.
+                android.util.Log.i("DogBoardEditor", "${info.packageName}: stale replacement ($replaced chars, the field has ${before.length}); typed at the cursor")
+                if (text.length > replaced) ic.commitText(text.substring(replaced), 1)
+                remember(range, text)
+                onOutOfSync?.invoke()
                 return
             } else {
                 checksLeft--
