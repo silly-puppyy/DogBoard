@@ -83,6 +83,8 @@ data class KbProps(
     /** The symbol pages: "iphone" (123 / #+=) or "android" (Gboard's ?123 / =\<), and ?123 / action keys as pills. */
     val symbols: String = "iphone",
     val pillKeys: Boolean = false,
+    /** Settings › Layout › Icons: Gboard's larger function icons (true) or iOS's (false); null = the theme's own size. */
+    val bigIcons: Boolean? = null,
     val glassFg: String = "auto",
     val halo: Boolean = true,
     val actColor: String? = null,
@@ -176,6 +178,8 @@ data class KbKey(
     /** Kb:200 `text-shadow`, first layer on top (Gloss labels, the shift glow). */
     val ts: List<CssShadow> = emptyList(),
     val iconSize: Float = 22f,
+    /** The icon stretched sideways (Gboard's wide shift arrow). */
+    val iconScaleX: Float = 1f,
     val label: String = "",
     val aria: String = "",
     val hint: String = "",
@@ -402,8 +406,16 @@ object KbSpec {
         listOf("*", "\"", "'", ":", ";", "!", "?"),
     )
 
-    /** The hint for a letter key at [row] (0-2) and [index] among that row's letters, or null. */
-    fun positionalHint(row: Int, index: Int): String? = HINT_ROWS.getOrNull(row)?.getOrNull(index)
+    /**
+     * The top row's hints with the number row on: the digits are keys already, so Gboard puts the brackets and the
+     * rest of its second page there (its long-press softkey list, LatinIMEGooglePrebuilt res, read 2026-12-02), by
+     * place as the other rows.
+     */
+    val NUMROW_TOP_HINTS: List<String> = listOf("%", "\\", "|", "=", "[", "]", "<", ">", "{", "}")
+
+    /** The hint for a letter key at [row] (0-2) and [index] among that row's letters, or null; [numberRow]: the number row is on. */
+    fun positionalHint(row: Int, index: Int, numberRow: Boolean = false): String? =
+        (if (row == 0 && numberRow) NUMROW_TOP_HINTS else HINT_ROWS.getOrNull(row))?.getOrNull(index)
 
     /** A word in the keyboard's language, or null (KeyWords). */
     private fun KbProps.localWord(key: String): String? = words[key]
@@ -715,8 +727,10 @@ object KbSpec {
                 var bgG = t.grad["keyG"]; var ts = t.keyTs // Kb:740: the G tokens, with their colour as the fallback
                 // designer 2026-11-14: letters 25 sp, numbers and symbols 24 sp; every function icon a
                 // 24 dp Material Symbols glyph (at 22 it drew ~16 dp)
-                // Gboard's key icons are ~30 % larger (measured: shift 21, delete 26, check 19 dp wide against our 16 / 20 / 16)
-                var icon = ""; var fill = 0; var label = k.label; val iconSize = if (t.gboardRow) 31f else 24f; var hint = ""
+                // Gboard's key icons are ~30 % larger (measured: shift 21, delete 26, check 19 dp wide against our 16 / 20 / 16;
+                // 2026-12-02 against a Gboard screenshot: delete and return 1.3x, shift 1.1x tall but 1.4x wide, emoji 1.06x)
+                val big = P.bigIcons ?: t.gboardRow
+                var icon = ""; var fill = 0; var label = k.label; var iconSize = if (big) 31f else 24f; var iconScaleX = 1f; var hint = ""
                 var aria = k.label.ifEmpty { k.id }; var sub = k.sub
                 val isFnTone = k.kind in listOf("shift", "bksp", "mode", "fn", "fnchar", "spaceicon")
                 if (isFnTone) { bg = t.fn; bgG = t.grad["fnG"]; fg = t.fnFg; shadow = t.fnShadow; ts = t.fnTs }
@@ -727,8 +741,8 @@ object KbSpec {
                     if (plane == "base") P.keyLabels[base]?.let { label = it }
                     // Kb:747-751
                     if (plane == "base" && hintKind != "off") {
-                        // with the number row on, the top row's digits are keys already: no second set as hints
-                        if (hintKind == "symbols") hint = letterPlace[base]?.takeIf { it.first != 0 || numRow != "on" }?.let { (r, j) -> positionalHint(r, j) } ?: ""
+                        // with the number row on, the top row's digits are keys already: Gboard's brackets there instead
+                        if (hintKind == "symbols") hint = letterPlace[base]?.let { (r, j) -> positionalHint(r, j, numRow == "on") } ?: ""
                         // a live layout's own long-press default (German ä before à: the hint showed à while holding
                         // the key picked ä, 2026-11-25), else the design's set
                         else liveHints[base]?.let { hint = if (upper) up(it) else it }
@@ -759,14 +773,15 @@ object KbSpec {
                 if (k.kind == "shift") {
                     aria = when (shift) { "lock" -> "Caps lock on"; "off" -> "Shift"; "auto" -> "Shift, auto-capital"; else -> "Shift on" }
                     icon = if (shift == "lock") "shift_lock" else "shift"
+                    if (big) { iconSize = 26.5f; iconScaleX = 1.26f }
                     fill = if (shift == "off") 0 else 1
                     // Kb:763-765: glow themes light the label on the fn tone instead of turning the key white
                     val glowy = t.glow.isNotEmpty()
                     if (shift == "on") { if (glowy) { fg = t.glowFg ?: fg; ts = t.glow } else { bg = t.key; bgG = t.grad["keyG"]; fg = t.keyFg; shadow = t.keyShadow; ts = t.keyTs } }
                     if (shift == "lock") { bg = t.lock; bgG = t.grad["lock"]; fg = t.lockFg; shadow = if (glowy) t.actShadow else emptyList(); ts = if (glowy) t.glow else emptyList() }
                 }
-                if (k.kind == "bksp") { icon = "backspace"; fill = t.bkspFill; aria = "Delete" }
-                if (k.kind == "fn") { icon = if (fnKeyKind == "globe") "language" else "mood"; aria = if (fnKeyKind == "globe") "Next language" else "Emoji" }
+                if (k.kind == "bksp") { icon = "backspace"; fill = t.bkspFill; aria = "Delete"; if (big) iconSize = 33f }
+                if (k.kind == "fn") { icon = if (fnKeyKind == "globe") "language" else "mood"; if (big) iconSize = 25.5f; aria = if (fnKeyKind == "globe") "Next language" else "Emoji" }
                 if (k.kind == "ret") {
                     val word = RET[ret]?.let { P.actionLabel?.takeIf { l -> l.isNotBlank() } ?: P.localWord(ret) ?: it }
                     // a language without its own word for this action: the icon, not an English word
@@ -865,7 +880,7 @@ object KbSpec {
                 KbKey(
                     face = face,
                     gap = false, id = k.id, kind = k.kind, x = kx, w = w, bg = bg, bgGradient = bgG, ts = ts, fg = fg, shadow = shadow, fs = fs * sizeScale, fw = fw,
-                    icon = icon, fill = fill, iconSize = iconSize * sizeScale, label = label, aria = aria, hint = hint, hintFg = spot?.hint ?: t.hint, sub = sub,
+                    icon = icon, fill = fill, iconSize = iconSize * sizeScale, iconScaleX = iconScaleX, label = label, aria = aria, hint = hint, hintFg = spot?.hint ?: t.hint, sub = sub,
                     base = k.base.ifEmpty { k.id },
                     // sculpted caps keep their shape (a round cap has no slopes to draw)
                     pill = P.pillKeys && bottomRow && (k.kind == "mode" || k.kind == "ret") && t.face == null,

@@ -356,7 +356,7 @@ private fun Preview() {
                 dark = dark, width = maxWidth.value, keyH = keyH, bar = "empty", ret = "send",
                 kstyle = if (st.bottom == "classic") "android" else "ios",
                 numberRow = st.numRow == "on", numRow = st.numRow, hintKind = st.hints, spaceLabel = st.space,
-                actionStyle = st.action, caseMode = st.caseMode, symbols = st.symbols, pillKeys = st.pill,
+                actionStyle = st.action, caseMode = st.caseMode, symbols = st.symbols, pillKeys = st.pill, bigIcons = st.bigIcons,
             ),
         )
         val render = remember(props) { KbSpec.render(props) }

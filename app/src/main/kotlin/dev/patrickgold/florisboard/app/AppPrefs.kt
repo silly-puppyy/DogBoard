@@ -534,6 +534,8 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val symbolsReturn = string(key = "keyboard__symbols_return", default = "space")
         // Classic (Android-style) is the default layout
         val pillKeys = boolean(key = "keyboard__pill_keys", default = true)
+        // DogBoard: Gboard's larger function icons (Android-style, the default) or iOS's smaller ones
+        val bigIcons = boolean(key = "keyboard__big_icons", default = true)
         // DogBoard: the letter layout (tools/layouts/gen_layouts.py ids); autocorrection and
         // suggestions are English-only until the internationalisation pass
         val layoutId = string(

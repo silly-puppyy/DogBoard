@@ -30,6 +30,7 @@ object LayoutPrefs {
         caseMode = if (prefs.keyboard.capsLabels.get()) "caps" else "shift",
         symbols = prefs.keyboard.symbolPages.get(),
         pill = prefs.keyboard.pillKeys.get(),
+        bigIcons = prefs.keyboard.bigIcons.get(),
         symbolsReturn = prefs.keyboard.symbolsReturn.get(),
         emojiKey = prefs.keyboard.fnKeyArrangement.get().let { a ->
             if (a.simpleAction.output == ImeActions.SwitchToNextSubtype) "globe"
@@ -47,6 +48,7 @@ object LayoutPrefs {
         prefs.keyboard.capsLabels.set(e.caseMode == "caps")
         prefs.keyboard.symbolPages.set(e.symbols)
         prefs.keyboard.pillKeys.set(e.pill)
+        prefs.keyboard.bigIcons.set(e.bigIcons)
         prefs.keyboard.symbolsReturn.set(e.symbolsReturn)
         prefs.keyboard.fnKeyArrangement.set(when (e.emojiKey) {
             "globe" -> FnKeyArrangement(FnKeyAction(ImeActions.SwitchToNextSubtype), listOf(FnKeyAction(ImeActions.ShowMediaPanel), FnKeyAction(ImeActions.ShowSubtypePicker)))
@@ -67,6 +69,7 @@ object LayoutPrefs {
         prefs.keyboard.spaceLabel.collectAsState().value; prefs.keyboard.actionKeyWords.collectAsState().value
         prefs.keyboard.capsLabels.collectAsState().value; prefs.keyboard.symbolPages.collectAsState().value
         prefs.keyboard.pillKeys.collectAsState().value; prefs.keyboard.fnKeyArrangement.collectAsState().value
+        prefs.keyboard.bigIcons.collectAsState().value
         return read(prefs)
     }
 
@@ -95,6 +98,7 @@ fun LayoutScreen() {
     prefs.keyboard.capsLabels.collectAsState().value
     prefs.keyboard.symbolPages.collectAsState().value
     prefs.keyboard.pillKeys.collectAsState().value
+    prefs.keyboard.bigIcons.collectAsState().value
     prefs.keyboard.symbolsReturn.collectAsState().value
     prefs.keyboard.fnKeyArrangement.collectAsState().value
     SetLayout(SetLayoutState(

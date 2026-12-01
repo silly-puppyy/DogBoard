@@ -46,6 +46,7 @@ fun LiveKbView(
     /** Symbol pages ("iphone" / "android") and ?123 / action keys as pills (Settings › Layout). */
     symbolPages: String = "iphone",
     pillKeys: Boolean = false,
+    bigIcons: Boolean? = null,
     /** The Classic bottom row (?123, comma, emoji, space, period, action): the design's "android" key style. */
     bottomClassic: Boolean = false,
     actionLabel: String? = null,
@@ -115,7 +116,7 @@ fun LiveKbView(
             caseMode = if (capsLabels) "caps" else "shift",
             kstyle = if (bottomClassic) "android" else "ios",
             actionStyle = if (actionWords) "word" else "icon",
-            symbols = symbolPages, pillKeys = pillKeys,
+            symbols = symbolPages, pillKeys = pillKeys, bigIcons = bigIcons,
             actionLabel = actionLabel,
             shift = LiveKb.shift(shiftState),
             ret = if (enterAction in RET_WORDS) enterAction else "return",

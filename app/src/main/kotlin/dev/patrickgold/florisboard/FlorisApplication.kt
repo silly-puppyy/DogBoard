@@ -155,6 +155,12 @@ class FlorisApplication : Application() {
             Log.i("PREFS", resultNoBackupPrefs.toString())
             preferenceStoreLoaded.value = true
             runCatching { val prefs by FlorisPreferenceStore; io.github.sillypuppyy.dogboard.design.UserThemes.unfrostPhotos(this@FlorisApplication, prefs) }
+            // DogBoard: the icon size joined the layout presets (2026-12-02): an iPhone-style bottom row keeps its small
+            // icons, the Android-style one gets Gboard's (once per install)
+            runCatching {
+                val mark = java.io.File(filesDir, ".icons-preset")
+                if (!mark.exists()) { val prefs by FlorisPreferenceStore; prefs.keyboard.bigIcons.set(prefs.keyboard.bottomRow.get() == "classic"); mark.createNewFile() }
+            }
             // DogBoard: a first start in another language adds the phone's languages (once per install)
             runCatching { io.github.sillypuppyy.dogboard.ime.FirstLanguages.run(this@FlorisApplication) }
                 .onFailure { Log.w("DogBoardPerf", "first languages: ${it.message}") }

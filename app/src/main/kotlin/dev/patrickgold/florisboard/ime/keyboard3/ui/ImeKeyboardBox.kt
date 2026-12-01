@@ -454,6 +454,7 @@ fun ImeKeyboardBox(
                     capsLabels = prefs.keyboard.capsLabels.collectAsState().value,
                     symbolPages = prefs.keyboard.symbolPages.collectAsState().value,
                     pillKeys = prefs.keyboard.pillKeys.collectAsState().value,
+                    bigIcons = prefs.keyboard.bigIcons.collectAsState().value,
                     bottomClassic = prefs.keyboard.bottomRow.collectAsState().value == "classic",
                     actionLabel = actionLabel,
                     // the touch model swaps the email/URL bottom row into "base"/"shift" itself

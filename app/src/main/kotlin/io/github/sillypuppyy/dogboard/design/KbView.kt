@@ -202,7 +202,7 @@ private fun KbKeyCap(r: CapFrame, t: KbTokens, k: KbKey, ri: Int) {
                 if (k.icon == "pets") {
                     PawIcon(22.dp, 21.dp, k.fg, Modifier.alpha(r.labelOp))  // Kb:202
                 } else if (k.icon.isNotEmpty()) {
-                    TextShadows(k.ts) { sh, top -> Symbol(k.icon, k.iconSize.sp, k.fg, Modifier.alpha(r.labelOp), fill = k.fill, shadow = sh) }
+                    TextShadows(k.ts) { sh, top -> Symbol(k.icon, k.iconSize.sp, k.fg, Modifier.alpha(r.labelOp).let { m -> if (k.iconScaleX != 1f) m.graphicsLayer { scaleX = k.iconScaleX } else m }, fill = k.fill, shadow = sh) }
                 } else if (k.label.isNotEmpty()) {
                     TextShadows(k.ts) { sh, top ->
                         val style = designTextStyle(k.fs.sp, k.fw, k.fg).copy(shadow = sh)

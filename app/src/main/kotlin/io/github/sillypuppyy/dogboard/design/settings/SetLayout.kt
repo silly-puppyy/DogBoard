@@ -56,6 +56,8 @@ data class LayoutElements(
     // mix and match: the symbol pages and ?123 / action keys as pills
     val symbols: String = "iphone", // iphone (123 / #+=), android (?123 / =\<)
     val pill: Boolean = false,
+    /** Gboard's larger function icons (shift, delete, return, emoji) instead of iOS's. */
+    val bigIcons: Boolean = false,
     /** When the symbols page goes back to the letters: any, space (default, as on an iPhone), none. */
     val symbolsReturn: String = "space",
     /**
@@ -75,7 +77,7 @@ data class LayoutElements(
         // digits on the top row only, as Gboard and the designer's answer (D3) have it; symbol or
         // accent hints stay one choice away (Settings > Layout > Hints)
         /** Android-style (was "Classic"): Gboard's bottom row, symbol pages and pill keys. */
-        val CLASSIC = LayoutElements(numRow = "hints", bottom = "classic", hints = "off", symbols = "android", pill = true)
+        val CLASSIC = LayoutElements(numRow = "hints", bottom = "classic", hints = "off", symbols = "android", pill = true, bigIcons = true)
         /** What a fresh install has (AppPrefs) and what each element's reset puts back. */
         val DEFAULT = CLASSIC
     }
@@ -87,7 +89,7 @@ data class LayoutElements(
  */
 fun KbProps.inLayout(e: LayoutElements) = copy(
     kstyle = if (e.bottom == "classic") "android" else "ios", numberRow = false, numRow = if (e.numRow == "hints") "hints" else "off",
-    hintKind = e.hints, spaceLabel = e.space, actionStyle = e.action, caseMode = e.caseMode, symbols = e.symbols, pillKeys = e.pill,
+    hintKind = e.hints, spaceLabel = e.space, actionStyle = e.action, caseMode = e.caseMode, symbols = e.symbols, pillKeys = e.pill, bigIcons = e.bigIcons,
     fnKey = if (e.emojiKey == "emoji") "emoji" else "globe",
 )
 
@@ -184,7 +186,7 @@ fun SetLayout(state: SetLayoutState) {
                             ret = when (field) { "url" -> "go"; "email" -> "next"; else -> "send" },
                             kstyle = if (st.bottom == "classic") "android" else "ios",
                             numberRow = st.numRow == "on", numRow = st.numRow, hintKind = st.hints, spaceLabel = st.space,
-                            actionStyle = st.action, caseMode = st.caseMode, symbols = st.symbols, pillKeys = st.pill,
+                            actionStyle = st.action, caseMode = st.caseMode, symbols = st.symbols, pillKeys = st.pill, bigIcons = st.bigIcons,
                             fnKey = if (st.emojiKey == "emoji") "emoji" else "globe",
                         ),
                     )
@@ -236,6 +238,9 @@ fun SetLayout(state: SetLayoutState) {
                 }
                 ElementRow("Round keys", "123 and the action key as round pills.", st.pill != LayoutElements.DEFAULT.pill, { state.onChange(st.copy(pill = LayoutElements.DEFAULT.pill)) }) {
                     ElementSeg("pill", listOf("off" to "Off", "on" to "On"), if (st.pill) "on" else "off") { state.onChange(st.copy(pill = it == "on")) }
+                }
+                ElementRow("Icons", "Shift, delete, return and emoji at Gboard’s larger size, or the iPhone’s smaller one.", st.bigIcons != LayoutElements.DEFAULT.bigIcons, { state.onChange(st.copy(bigIcons = LayoutElements.DEFAULT.bigIcons)) }) {
+                    ElementSeg("icons", listOf("small" to "Small", "big" to "Big"), if (st.bigIcons) "big" else "small") { state.onChange(st.copy(bigIcons = it == "big")) }
                 }
                 ElementRow("Emoji key", if (st.emojiKey == "emoji") "Tap for emoji, hold for your keyboards. A globe switches language instead." else "A globe: holding it does what a tap doesn’t.", st.emojiKey != LayoutElements.DEFAULT.emojiKey, { state.onChange(st.copy(emojiKey = LayoutElements.DEFAULT.emojiKey)) }) {
                     ElementSeg("emojiKey", listOf("emoji" to "Emoji", "globe" to "Globe"), if (st.emojiKey == "emoji") "emoji" else "globe") { state.onChange(st.copy(emojiKey = it)) }
