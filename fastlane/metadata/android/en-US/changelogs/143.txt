@@ -1,0 +1,4 @@
+- Works better in apps with unusual text fields (Firefox, terminals): keys are never dropped, Delete is sent where the field keeps no text, and backspace in an empty field still deletes
+- With the number row on and whole-page hints, the top row shows and types % \ | = [ ] < > { } as Gboard does
+- New Layout option: big or small icons (big in the Android-style layout, with Gboard's wider shift arrow)
+- Round keys is now a switch
