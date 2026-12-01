@@ -236,9 +236,8 @@ fun SetLayout(state: SetLayoutState) {
                 ElementRow("Return to letters", "After you type on the 123 page, it can switch back to letters by itself: after any key, after a space, or never (you tap ABC).", st.symbolsReturn != LayoutElements.DEFAULT.symbolsReturn, { state.onChange(st.copy(symbolsReturn = LayoutElements.DEFAULT.symbolsReturn)) }) {
                     ElementSeg("symbolsReturn", listOf("any" to "Any key", "space" to "Space", "none" to "Never"), st.symbolsReturn) { state.onChange(st.copy(symbolsReturn = it)) }
                 }
-                ElementRow("Round keys", "123 and the action key as round pills.", st.pill != LayoutElements.DEFAULT.pill, { state.onChange(st.copy(pill = LayoutElements.DEFAULT.pill)) }) {
-                    ElementSeg("pill", listOf("off" to "Off", "on" to "On"), if (st.pill) "on" else "off") { state.onChange(st.copy(pill = it == "on")) }
-                }
+                // an on / off choice: a switch, not a two-button segment
+                SetSwitchRow("pill", "Round keys", "123 and the action key as round pills.", st.pill) { state.onChange(st.copy(pill = it)) }
                 ElementRow("Icons", "Shift, delete, return and emoji at Gboard’s larger size, or the iPhone’s smaller one.", st.bigIcons != LayoutElements.DEFAULT.bigIcons, { state.onChange(st.copy(bigIcons = LayoutElements.DEFAULT.bigIcons)) }) {
                     ElementSeg("icons", listOf("small" to "Small", "big" to "Big"), if (st.bigIcons) "big" else "small") { state.onChange(st.copy(bigIcons = it == "big")) }
                 }
